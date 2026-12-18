@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, throwError } from 'rxjs';
 
-import { App } from './app';
+import { App, Operator } from './app';
 import { CalculationResponse, CalculatorService, ResultResponse } from './calculator.service';
 
 function createStub() {
@@ -21,7 +21,7 @@ type CalculatorStub = ReturnType<typeof createStub>;
 type CalculatorMethod = 'add' | 'subtract' | 'multiply' | 'divide';
 
 interface OperatorCase {
-  op: '+' | '-' | '*' | '/';
+  op: Operator;
   method: CalculatorMethod;
   a: string;
   b: string;

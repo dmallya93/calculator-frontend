@@ -2,13 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { CalculationResponse, CalculatorService, ResultResponse } from './calculator.service';
+import {
+  CalculationResponse,
+  CalculatorService,
+  Operation,
+  ResultResponse,
+} from './calculator.service';
 
 type CalculatorMethod = 'add' | 'subtract' | 'multiply' | 'divide';
 
 interface OperationCase {
   method: CalculatorMethod;
-  operation: 'add' | 'sub' | 'mul' | 'div';
+  operation: Operation;
   a: number;
   b: number;
   result: number;
