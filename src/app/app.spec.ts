@@ -91,13 +91,24 @@ describe('App', () => {
     button.click();
   }
 
-  /** Produces "Division by zero" via a chained operator, leaving the app waiting for an operand. */
-  function produceChainedError(): void {
+  /** Stubs divide to fail with "Division by zero" and enters 8 ÷ 0 without completing the operation. */
+  function enterDivisionByZero(): void {
     stub.divide.mockReturnValue(throwError(() => httpError({ detail: 'Division by zero' }, 400)));
     enter('8');
     component.setOperator('/');
     enter('0');
+  }
+
+  /** Produces "Division by zero" via a chained operator, leaving the app waiting for an operand. */
+  function produceChainedError(): void {
+    enterDivisionByZero();
     component.setOperator('+');
+  }
+
+  /** Produces "Division by zero" by pressing "=" on 8 ÷ 0. */
+  function produceCalculateError(): void {
+    enterDivisionByZero();
+    component.calculate();
   }
 
   describe('initial state', () => {
@@ -254,11 +265,7 @@ describe('App', () => {
     beforeEach(() => setup());
 
     it('resets display, expression and error', () => {
-      stub.divide.mockReturnValue(throwError(() => httpError({ detail: 'Division by zero' }, 400)));
-      enter('8');
-      component.setOperator('/');
-      enter('0');
-      component.calculate();
+      produceCalculateError();
       expect(component.error()).toBe('Division by zero');
 
       component.clear();
@@ -285,11 +292,7 @@ describe('App', () => {
     beforeEach(() => setup());
 
     it('shows the detail from the error body', () => {
-      stub.divide.mockReturnValue(throwError(() => httpError({ detail: 'Division by zero' }, 400)));
-      enter('8');
-      component.setOperator('/');
-      enter('0');
-      component.calculate();
+      produceCalculateError();
 
       expect(stub.divide).toHaveBeenCalledWith(8, 0);
       expect(component.error()).toBe('Division by zero');
@@ -406,11 +409,7 @@ describe('App', () => {
       setup();
       expect(root().querySelector('.error')).toBeNull();
 
-      stub.divide.mockReturnValue(throwError(() => httpError({ detail: 'Division by zero' }, 400)));
-      enter('8');
-      component.setOperator('/');
-      enter('0');
-      component.calculate();
+      produceCalculateError();
       fixture.detectChanges();
 
       expect(textOf('.error')).toBe('Division by zero');
