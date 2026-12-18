@@ -1,5 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CalculatorService, CalculationResponse } from './calculator.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { CalculatorService, CalculationResponse, ResultResponse } from './calculator.service';
+
+export type Operator = '+' | '-' | '*' | '/';
 
 const OP_SYMBOLS: Record<string, string> = {
   add: '+',
@@ -8,7 +12,7 @@ const OP_SYMBOLS: Record<string, string> = {
   div: '÷',
 };
 
-const KEY_SYMBOLS: Record<string, string> = {
+const KEY_SYMBOLS: Record<Operator, string> = {
   '+': '+',
   '-': '−',
   '*': '×',
@@ -30,7 +34,7 @@ export class App implements OnInit {
   history = signal<CalculationResponse[]>([]);
 
   private operandA: number | null = null;
-  private operator: string | null = null;
+  private operator: Operator | null = null;
   private waitingForOperand = false;
 
   ngOnInit() {
@@ -69,12 +73,15 @@ export class App implements OnInit {
     this.display.set(String(val / 100));
   }
 
-  setOperator(op: string) {
+  setOperator(op: Operator) {
     this.error.set('');
     const current = parseFloat(this.display());
 
     if (this.operandA !== null && !this.waitingForOperand) {
-      this.callBackend(this.operandA, parseFloat(this.display()), this.operator!, false);
+      // After '=' the operator is null: no backend call is made (the typed operand is dropped).
+      if (this.operator !== null) {
+        this.callBackend(this.operandA, parseFloat(this.display()), this.operator, false);
+      }
     } else {
       this.operandA = current;
     }
@@ -109,18 +116,15 @@ export class App implements OnInit {
     this.calc.deleteCalculation(id).subscribe(() => this.loadHistory());
   }
 
-  private callBackend(a: number, b: number, op: string, clearOp: boolean) {
-    const methods: Record<string, (a: number, b: number) => ReturnType<CalculatorService['add']>> = {
+  private callBackend(a: number, b: number, op: Operator, clearOp: boolean) {
+    const methods: Record<Operator, (a: number, b: number) => Observable<ResultResponse>> = {
       '+': (x, y) => this.calc.add(x, y),
       '-': (x, y) => this.calc.subtract(x, y),
       '*': (x, y) => this.calc.multiply(x, y),
       '/': (x, y) => this.calc.divide(x, y),
     };
 
-    const method = methods[op];
-    if (!method) return;
-
-    method(a, b).subscribe({
+    methods[op](a, b).subscribe({
       next: (res) => {
         this.display.set(String(res.result));
         this.operandA = res.result;
@@ -130,7 +134,7 @@ export class App implements OnInit {
         this.waitingForOperand = true;
         this.loadHistory();
       },
-      error: (err: any) => {
+      error: (err: HttpErrorResponse) => {
         this.error.set(err.error?.detail || 'Calculation failed');
       },
     });
