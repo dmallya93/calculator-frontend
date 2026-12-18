@@ -47,7 +47,9 @@
           <span class="calc-text">
             {{ item.a }} {{ operationSymbol(item.operation) }} {{ item.b }} = {{ item.result }}
           </span>
-          <button class="delete-btn" (click)="deleteFromHistory(item.id)" title="Delete">&times;</button>
+          <button class="delete-btn" (click)="deleteFromHistory(item.id)" title="Delete">
+            &times;
+          </button>
         </li>
       }
     </ul>
