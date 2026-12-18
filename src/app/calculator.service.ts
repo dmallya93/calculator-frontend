@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
+export type Operation = 'add' | 'sub' | 'mul' | 'div';
+
 export interface ResultResponse {
   result: number;
 }
@@ -44,7 +46,7 @@ export class CalculatorService {
     return this.http.delete<void>(`${this.baseUrl}/calculations/${id}`);
   }
 
-  private calculate(operation: string, a: number, b: number): Observable<ResultResponse> {
+  private calculate(operation: Operation, a: number, b: number): Observable<ResultResponse> {
     return this.http
       .post<CalculationResponse>(`${this.baseUrl}/calculations`, { operation, a, b })
       .pipe(map((calc) => ({ result: calc.result })));
