@@ -1,0 +1,7 @@
+# Python test-runner artifacts for the functional tests: never committed.
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo

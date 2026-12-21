@@ -42,11 +42,3 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
-
-# Python (functional tests)
-.venv/
-venv/
-__pycache__/
-.pytest_cache/
-*.pyc
-*.pyo
