@@ -59,9 +59,6 @@ class TestStrictTypeScript:
 
 class TestSpecConfig:
     def test_spec_tsconfig_globals_and_include(self, contributing_text):
-        res = run("npx", "tsc", "-p", "tsconfig.spec.json", "--showConfig")
-        # tsc may report "no inputs" (exit 1) when there are no spec files yet; config is still printed.
-        cfg_out = res.stdout
         script = (
             "const ts=require('typescript');"
             "const r=ts.readConfigFile('tsconfig.spec.json',ts.sys.readFile);"
@@ -74,7 +71,6 @@ class TestSpecConfig:
         assert "src/**/*.spec.ts" in cfg["include"]
         assert 'types: ["vitest/globals"]' in contributing_text
         assert "src/**/*.spec.ts" in contributing_text
-        assert cfg_out is not None
 
 
 class TestSchematicsSkipTests:
