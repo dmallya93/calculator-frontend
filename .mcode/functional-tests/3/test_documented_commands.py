@@ -2,7 +2,7 @@
 against the repo's own tooling (npm, ng, tsc)."""
 import json
 
-from conftest import run
+from conftest import read_tsconfig, run
 
 
 class TestNpmRunBuild:
@@ -44,14 +44,7 @@ class TestStrictTypeScript:
 
     def test_strict_templates_options(self, contributing_text):
         # angularCompilerOptions are not shown by tsc --showConfig; read via node (strip comments)
-        script = (
-            "const ts=require('typescript');"
-            "const r=ts.readConfigFile('tsconfig.json',ts.sys.readFile);"
-            "process.stdout.write(JSON.stringify(r.config.angularCompilerOptions));"
-        )
-        res = run("node", "-e", script)
-        assert res.returncode == 0, res.stderr
-        ng = json.loads(res.stdout)
+        ng = read_tsconfig("tsconfig.json")["angularCompilerOptions"]
         for flag in ["strictTemplates", "strictInjectionParameters", "strictInputAccessModifiers"]:
             assert f"`{flag}`" in contributing_text
             assert ng.get(flag) is True, flag
@@ -59,14 +52,7 @@ class TestStrictTypeScript:
 
 class TestSpecConfig:
     def test_spec_tsconfig_globals_and_include(self, contributing_text):
-        script = (
-            "const ts=require('typescript');"
-            "const r=ts.readConfigFile('tsconfig.spec.json',ts.sys.readFile);"
-            "process.stdout.write(JSON.stringify(r.config));"
-        )
-        res = run("node", "-e", script)
-        assert res.returncode == 0, res.stderr
-        cfg = json.loads(res.stdout)
+        cfg = read_tsconfig("tsconfig.spec.json")
         assert cfg["compilerOptions"]["types"] == ["vitest/globals"]
         assert "src/**/*.spec.ts" in cfg["include"]
         assert 'types: ["vitest/globals"]' in contributing_text

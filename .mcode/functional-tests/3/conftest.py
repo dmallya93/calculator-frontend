@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -20,6 +21,18 @@ def run(*args, timeout=300, input_text=None, cwd=None):
         timeout=timeout,
         input=input_text,
     )
+
+
+def read_tsconfig(name):
+    """Parse a tsconfig file (JSONC, comments allowed) with TypeScript's own reader."""
+    script = (
+        "const ts=require('typescript');"
+        f"const r=ts.readConfigFile({json.dumps(name)},ts.sys.readFile);"
+        "process.stdout.write(JSON.stringify(r.config));"
+    )
+    res = run("node", "-e", script)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
 
 
 @pytest.fixture(scope="session", autouse=True)
