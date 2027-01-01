@@ -6,6 +6,7 @@ const OP_SYMBOLS: Record<string, string> = {
   sub: '-',
   mul: '×',
   div: '÷',
+  sqrt: '√',
 };
 
 const KEY_SYMBOLS: Record<string, string> = {
@@ -69,6 +70,24 @@ export class App implements OnInit {
     this.display.set(String(val / 100));
   }
 
+  squareRoot() {
+    this.error.set('');
+    const val = parseFloat(this.display());
+    this.calc.sqrt(val).subscribe({
+      next: (res) => {
+        this.expression.set(`√(${val}) =`);
+        this.display.set(String(res.result));
+        this.operandA = null;
+        this.operator = null;
+        this.waitingForOperand = true;
+        this.loadHistory();
+      },
+      error: (err: any) => {
+        this.error.set(err.error?.detail || 'Calculation failed');
+      },
+    });
+  }
+
   setOperator(op: string) {
     this.error.set('');
     const current = parseFloat(this.display());
@@ -110,12 +129,13 @@ export class App implements OnInit {
   }
 
   private callBackend(a: number, b: number, op: string, clearOp: boolean) {
-    const methods: Record<string, (a: number, b: number) => ReturnType<CalculatorService['add']>> = {
-      '+': (x, y) => this.calc.add(x, y),
-      '-': (x, y) => this.calc.subtract(x, y),
-      '*': (x, y) => this.calc.multiply(x, y),
-      '/': (x, y) => this.calc.divide(x, y),
-    };
+    const methods: Record<string, (a: number, b: number) => ReturnType<CalculatorService['add']>> =
+      {
+        '+': (x, y) => this.calc.add(x, y),
+        '-': (x, y) => this.calc.subtract(x, y),
+        '*': (x, y) => this.calc.multiply(x, y),
+        '/': (x, y) => this.calc.divide(x, y),
+      };
 
     const method = methods[op];
     if (!method) return;

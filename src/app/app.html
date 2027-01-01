@@ -26,8 +26,9 @@
       <button class="btn" (click)="inputDigit('3')">3</button>
       <button class="btn operator" (click)="setOperator('+')">+</button>
 
-      <button class="btn zero" (click)="inputDigit('0')">0</button>
+      <button class="btn" (click)="inputDigit('0')">0</button>
       <button class="btn" (click)="inputDecimal()">.</button>
+      <button class="btn operator" (click)="squareRoot()">√</button>
       <button class="btn equals" (click)="calculate()">=</button>
     </div>
 
@@ -45,9 +46,15 @@
       @for (item of history(); track item.id) {
         <li>
           <span class="calc-text">
-            {{ item.a }} {{ operationSymbol(item.operation) }} {{ item.b }} = {{ item.result }}
+            @if (item.operation === 'sqrt') {
+              {{ operationSymbol(item.operation) }}{{ item.a }} = {{ item.result }}
+            } @else {
+              {{ item.a }} {{ operationSymbol(item.operation) }} {{ item.b }} = {{ item.result }}
+            }
           </span>
-          <button class="delete-btn" (click)="deleteFromHistory(item.id)" title="Delete">&times;</button>
+          <button class="delete-btn" (click)="deleteFromHistory(item.id)" title="Delete">
+            &times;
+          </button>
         </li>
       }
     </ul>
