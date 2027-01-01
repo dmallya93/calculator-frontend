@@ -36,6 +36,12 @@ export class CalculatorService {
     return this.calculate('div', a, b);
   }
 
+  sqrt(a: number): Observable<ResultResponse> {
+    return this.http
+      .post<CalculationResponse>(`${this.baseUrl}/calculations`, { operation: 'sqrt', a })
+      .pipe(map((calc) => ({ result: calc.result })));
+  }
+
   getHistory(): Observable<CalculationResponse[]> {
     return this.http.get<CalculationResponse[]>(`${this.baseUrl}/calculations`);
   }
