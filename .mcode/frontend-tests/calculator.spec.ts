@@ -5,30 +5,46 @@ const API = "http://localhost:8000";
 // Non-destructive: record the ids of calculations created by each test (from the
 // POST /calculations responses) and delete only those afterwards, pass or fail.
 // Rows that already exist in the app are never touched.
-const created = new WeakMap<Page, number[]>();
+// `deleted` holds ids the test removed itself: SQLite may reuse them, so they are not deleted again.
+type Tracker = { pending: Promise<void>[]; ids: number[]; deleted: Set<number>; errors: string[] };
+const created = new WeakMap<Page, Tracker>();
 
 test.beforeEach(async ({ page }) => {
-  const ids: number[] = [];
-  created.set(page, ids);
-  page.on("response", async (r) => {
-    if (r.request().method() === "POST" && /\/calculations$/.test(r.url()) && r.status() === 201) {
-      try { ids.push((await r.json()).id); } catch { /* ignore */ }
-    }
-  });
-  // SQLite may reuse a deleted id, so stop tracking ids the test deleted through the UI.
-  page.on("response", (r) => {
-    const m = r.request().method() === "DELETE" && r.status() === 204 ? r.url().match(/\/calculations\/(\d+)$/) : null;
-    const i = m ? ids.indexOf(Number(m[1])) : -1;
-    if (i !== -1) ids.splice(i, 1);
+  const t: Tracker = { pending: [], ids: [], deleted: new Set(), errors: [] };
+  created.set(page, t);
+  // Track at request time so that cleanup can wait for requests still in flight.
+  page.on("request", (req) => {
+    const isCreate = req.method() === "POST" && /\/calculations$/.test(req.url());
+    const removed = req.method() === "DELETE" ? req.url().match(/\/calculations\/(\d+)$/) : null;
+    if (!isCreate && !removed) return;
+    t.pending.push((async () => {
+      try {
+        const r = await req.response();
+        if (isCreate && r?.status() === 201) t.ids.push((await r.json()).id);
+        if (removed && r?.status() === 204) t.deleted.add(Number(removed[1]));
+      } catch (e) {
+        t.errors.push(`${req.method()} ${req.url()}: ${e}`);
+      }
+    })());
   });
   await page.goto("/");
   await expect(page.locator(".history-panel h2")).toHaveText("History");
 });
 
 test.afterEach(async ({ page, request }) => {
-  for (const id of created.get(page) ?? []) {
-    await request.delete(`${API}/calculations/${id}`);
+  const t = created.get(page);
+  if (!t) return;
+  await Promise.all(t.pending);
+  const failures = [...t.errors];
+  for (const id of t.ids.filter((i) => !t.deleted.has(i))) {
+    try {
+      const res = await request.delete(`${API}/calculations/${id}`);
+      if (!res.ok() && res.status() !== 404) failures.push(`DELETE ${id} -> ${res.status()}`);
+    } catch (e) {
+      failures.push(`DELETE ${id}: ${e}`);
+    }
   }
+  expect(failures, "test-created records must be cleaned up").toEqual([]);
 });
 
 const btn = (page: Page, t: string) => page.locator("button.btn", { hasText: new RegExp(`^${t.replace(/[+*.]/g, "\\$&")}$`) });
