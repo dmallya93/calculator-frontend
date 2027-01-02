@@ -35,7 +35,12 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page, request }) => {
   const t = created.get(page);
   if (!t) return;
-  await Promise.all(t.pending);
+  // A hung request must not stop the cleanup of the records already known.
+  const settled = await Promise.race([
+    Promise.all(t.pending).then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10000)),
+  ]);
+  if (!settled) t.errors.push("timed out waiting for calculation requests");
   const failures = [...t.errors];
   for (const id of t.ids.filter((i) => !t.deleted.has(i))) {
     try {
