@@ -1,6 +1,7 @@
 import { test, expect, Page, APIRequestContext } from "@playwright/test";
 
-const API = "http://localhost:8000";
+// The app's own dev-server proxy, so checks and cleanup reach the same instance as the UI.
+const API = "/api";
 
 // Non-destructive: record the ids of calculations created by each test (from the
 // POST /calculations responses) and delete only those afterwards, pass or fail.
