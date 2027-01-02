@@ -15,6 +15,6 @@ export default defineConfig({
   },
   reporter: [
     ["list"],
-    ["json", { outputFile: `${process.env.MCODE_DIR}/fe_testing/playwright-results.json` }],
+    ["json", { outputFile: process.env.MCODE_DIR ? `${process.env.MCODE_DIR}/fe_testing/playwright-results.json` : "playwright-results.json" }],
   ],
 });
