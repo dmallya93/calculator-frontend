@@ -1,4 +1,4 @@
-import { test, expect, Page, APIRequestContext } from "@playwright/test";
+import { test, expect, Page, Request, APIRequestContext } from "@playwright/test";
 
 // The app's own dev-server proxy, so checks and cleanup reach the same instance as the UI.
 const API = "/api";
@@ -9,13 +9,14 @@ const API = "/api";
 // `deleted` holds ids the test removed itself: SQLite may reuse them, so they are not deleted again.
 type Tracker = { pending: Promise<void>[]; ids: number[]; deleted: Set<number>; errors: string[] };
 const created = new WeakMap<Page, Tracker>();
+const isCalcPost = (req: Request) => req.method() === "POST" && /\/calculations$/.test(req.url());
 
 test.beforeEach(async ({ page }) => {
   const t: Tracker = { pending: [], ids: [], deleted: new Set(), errors: [] };
   created.set(page, t);
   // Track at request time so that cleanup can wait for requests still in flight.
   page.on("request", (req) => {
-    const isCreate = req.method() === "POST" && /\/calculations$/.test(req.url());
+    const isCreate = isCalcPost(req);
     const removed = req.method() === "DELETE" ? req.url().match(/\/calculations\/(\d+)$/) : null;
     if (!isCreate && !removed) return;
     t.pending.push((async () => {
@@ -55,20 +56,15 @@ test.afterEach(async ({ page, request }) => {
 
 const btn = (page: Page, t: string) => page.locator("button.btn", { hasText: new RegExp(`^${t.replace(/[+*.]/g, "\\$&")}$`) });
 
-/** Click buttons in order; operators and '=' wait for the backend round trip. */
+/** Click buttons in order; only '=' waits for the backend round trip. */
 async function press(page: Page, keys: string[]) {
   for (const k of keys) {
-    const posts = ["+", "−", "×", "÷", "="].includes(k);
-    const b = btn(page, k);
-    if (posts && k !== "=") {
-      // Operator only posts when a chained calc is pending; do not wait blindly.
-      await b.click();
-    } else if (k === "=") {
-      const resp = page.waitForResponse((r) => r.url().includes("/calculations") && r.request().method() === "POST", { timeout: 5000 }).catch(() => null);
-      await b.click();
+    if (k === "=") {
+      const resp = page.waitForResponse((r) => isCalcPost(r.request()), { timeout: 5000 }).catch(() => null);
+      await btn(page, k).click();
       await resp;
     } else {
-      await b.click();
+      await btn(page, k).click();
     }
   }
 }
@@ -115,7 +111,7 @@ test.describe("Calculator operations", () => {
   test("chained operations evaluate left to right", async ({ page, request }) => {
     const before = await baseline(request);
     await press(page, ["2", "+", "3"]);
-    const first = page.waitForResponse((r) => r.url().includes("/calculations") && r.request().method() === "POST");
+    const first = page.waitForResponse((r) => isCalcPost(r.request()));
     await btn(page, "×").click();
     await first;
     await expect(page.locator(".display .result")).toHaveText("5");
