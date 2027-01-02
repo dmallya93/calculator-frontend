@@ -1,0 +1,16 @@
+{
+  "name": "frontend-tests",
+  "version": "1.0.0",
+  "description": "Playwright E2E tests for the calculator frontend",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
