@@ -15,13 +15,19 @@ test.beforeEach(async ({ page }) => {
       try { ids.push((await r.json()).id); } catch { /* ignore */ }
     }
   });
+  // SQLite may reuse a deleted id, so stop tracking ids the test deleted through the UI.
+  page.on("response", (r) => {
+    const m = r.request().method() === "DELETE" && r.status() === 204 ? r.url().match(/\/calculations\/(\d+)$/) : null;
+    const i = m ? ids.indexOf(Number(m[1])) : -1;
+    if (i !== -1) ids.splice(i, 1);
+  });
   await page.goto("/");
   await expect(page.locator(".history-panel h2")).toHaveText("History");
 });
 
 test.afterEach(async ({ page, request }) => {
   for (const id of created.get(page) ?? []) {
-    await request.delete(`${API}/calculations/${id}`); // 404 if the test already deleted it: fine
+    await request.delete(`${API}/calculations/${id}`);
   }
 });
 
